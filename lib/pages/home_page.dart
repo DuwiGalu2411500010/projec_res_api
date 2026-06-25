@@ -20,7 +20,6 @@ class _HomePageState extends State<HomePage> {
 
   int? selectedId;
   bool isEdit = false;
-  ///bool isLoading = true;
 
   @override
   void initState() {
@@ -37,6 +36,13 @@ class _HomePageState extends State<HomePage> {
 
     if (nimController.text.isEmpty ||
         namaController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'NIM dan Nama tidak boleh kosong',
+          ),
+        ),
+      );
       return;
     }
 
@@ -57,12 +63,21 @@ class _HomePageState extends State<HomePage> {
       nimController.clear();
       namaController.clear();
 
-      isEdit = false;
-      selectedId = null;
-
       setState(() {
+        isEdit = false;
+        selectedId = null;
         loadData();
       });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isEdit
+                ? 'Data berhasil diupdate'
+                : 'Data berhasil ditambahkan',
+          ),
+        ),
+      );
     }
   }
 
@@ -74,7 +89,54 @@ class _HomePageState extends State<HomePage> {
       setState(() {
         loadData();
       });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Data berhasil dihapus',
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Gagal menghapus data',
+          ),
+        ),
+      );
     }
+  }
+
+  Future<void> konfirmasiHapus(int id) async {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text(
+            'Konfirmasi Hapus',
+          ),
+          content: const Text(
+            'Apakah Anda yakin ingin menghapus data ini?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                await hapusData(id);
+              },
+              child: const Text('Hapus'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -121,7 +183,9 @@ class _HomePageState extends State<HomePage> {
               child: ElevatedButton(
                 onPressed: simpanData,
                 child: Text(
-                  isEdit ? 'Update' : 'Simpan',
+                  isEdit
+                      ? 'Update Data'
+                      : 'Simpan Data',
                 ),
               ),
             ),
@@ -140,9 +204,20 @@ class _HomePageState extends State<HomePage> {
                     );
                   }
 
-                  if (!snapshot.hasData) {
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text(
+                        'Error : ${snapshot.error}',
+                      ),
+                    );
+                  }
+
+                  if (!snapshot.hasData ||
+                      snapshot.data!.isEmpty) {
                     return const Center(
-                      child: Text('Tidak ada data'),
+                      child: Text(
+                        'Data tidak ditemukan',
+                      ),
                     );
                   }
 
@@ -166,7 +241,6 @@ class _HomePageState extends State<HomePage> {
                           ),
                           title: Text(m.nama),
                           subtitle: Text(m.nim),
-
                           trailing: Row(
                             mainAxisSize:
                                 MainAxisSize.min,
@@ -174,6 +248,8 @@ class _HomePageState extends State<HomePage> {
                               IconButton(
                                 icon: const Icon(
                                   Icons.edit,
+                                  color:
+                                      Colors.blue,
                                 ),
                                 onPressed: () {
                                   setState(() {
@@ -195,10 +271,11 @@ class _HomePageState extends State<HomePage> {
                               IconButton(
                                 icon: const Icon(
                                   Icons.delete,
-                                  color: Colors.red,
+                                  color:
+                                      Colors.red,
                                 ),
                                 onPressed: () {
-                                  hapusData(
+                                  konfirmasiHapus(
                                     m.id,
                                   );
                                 },
